@@ -11,7 +11,7 @@ class BaseAIService(ABC):
     @abstractmethod
     async def analyze_check(
         self, check_data: Dict[str, Any], language: str = "en", agent_info: Dict[str, Any] = None
-    ) -> str:
+    ) -> Dict[str, Any]:
         """
         Analyze an SCA check and return a formatted report.
 
@@ -21,7 +21,7 @@ class BaseAIService(ABC):
             agent_info: Dictionary containing agent information (name, ip, os, etc.)
 
         Returns:
-            Formatted analysis report as string
+            Dict with 'report' (str) and optional 'remediation_script' (dict)
         """
         pass
 

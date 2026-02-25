@@ -102,8 +102,8 @@ class AnalysisHistory(Base):
 
             result["remediation_script"] = {
                 "script_content": self.remediation_script,
-                "script_language": self.script_language,
-                "validation_command": self.validation_command,
+                "script_language": self.script_language or "bash",
+                "validation_command": self.validation_command or "",
                 **metadata
             }
 

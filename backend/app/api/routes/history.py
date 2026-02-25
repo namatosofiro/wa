@@ -16,12 +16,71 @@ from app.utils.logger import logger
 router = APIRouter(prefix="/history", tags=["history"])
 
 
+# Static routes MUST be defined before parameterized routes to avoid
+# /{analysis_id} catching /stats/cache and /recent
+
+@router.get("/stats/cache", response_model=CacheStatsResponse)
+async def get_cache_stats(db: Session = Depends(get_db)):
+    """
+    Get cache statistics.
+
+    Args:
+        db: Database session
+
+    Returns:
+        Cache statistics including hit rates and totals
+    """
+    repo = AnalysisRepository(db)
+
+    try:
+        stats = repo.get_cache_stats()
+        return CacheStatsResponse(**stats)
+
+    except Exception as e:
+        logger.error(f"Failed to get cache stats: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@router.get("/recent", response_model=AnalysisHistoryListResponse)
+async def get_recent_analyses(
+    hours: int = Query(24, ge=1, le=168),  # Max 1 week
+    limit: int = Query(100, ge=1, le=200),
+    db: Session = Depends(get_db),
+):
+    """
+    Get recent analyses across all agents.
+
+    Args:
+        hours: Look back window in hours (1-168, default 24)
+        limit: Maximum number of results (default 100)
+        db: Database session
+
+    Returns:
+        List of recent analysis records
+    """
+    repo = AnalysisRepository(db)
+
+    try:
+        analyses = repo.get_recent_analyses(hours=hours, limit=limit)
+
+        return AnalysisHistoryListResponse(
+            analyses=[AnalysisHistoryResponse(**a.to_dict()) for a in analyses],
+            total=len(analyses),
+            limit=limit,
+            offset=0,
+        )
+
+    except Exception as e:
+        logger.error(f"Failed to get recent analyses: {e}")
+        raise HTTPException(status_code=500, detail=str(e))
+
+
 @router.get("/agent/{agent_id}", response_model=AnalysisHistoryListResponse)
 async def get_agent_history(
     agent_id: str,
     limit: int = Query(50, ge=1, le=200),
     offset: int = Query(0, ge=0),
-    status: Optional[str] = Query(None, regex="^(pending|completed|failed)$"),
+    status: Optional[str] = Query(None, pattern="^(pending|completed|failed)$"),
     db: Session = Depends(get_db),
 ):
     """
@@ -50,7 +109,7 @@ async def get_agent_history(
         total = repo.count_by_agent(agent_id)
 
         return AnalysisHistoryListResponse(
-            analyses=[AnalysisHistoryResponse.model_validate(a) for a in analyses],
+            analyses=[AnalysisHistoryResponse(**a.to_dict()) for a in analyses],
             total=total,
             limit=limit,
             offset=offset,
@@ -162,60 +221,4 @@ async def delete_analysis(
         raise
     except Exception as e:
         logger.error(f"Failed to delete analysis: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.get("/stats/cache", response_model=CacheStatsResponse)
-async def get_cache_stats(db: Session = Depends(get_db)):
-    """
-    Get cache statistics.
-
-    Args:
-        db: Database session
-
-    Returns:
-        Cache statistics including hit rates and totals
-    """
-    repo = AnalysisRepository(db)
-
-    try:
-        stats = repo.get_cache_stats()
-        return CacheStatsResponse(**stats)
-
-    except Exception as e:
-        logger.error(f"Failed to get cache stats: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
-
-
-@router.get("/recent", response_model=AnalysisHistoryListResponse)
-async def get_recent_analyses(
-    hours: int = Query(24, ge=1, le=168),  # Max 1 week
-    limit: int = Query(100, ge=1, le=200),
-    db: Session = Depends(get_db),
-):
-    """
-    Get recent analyses across all agents.
-
-    Args:
-        hours: Look back window in hours (1-168, default 24)
-        limit: Maximum number of results (default 100)
-        db: Database session
-
-    Returns:
-        List of recent analysis records
-    """
-    repo = AnalysisRepository(db)
-
-    try:
-        analyses = repo.get_recent_analyses(hours=hours, limit=limit)
-
-        return AnalysisHistoryListResponse(
-            analyses=[AnalysisHistoryResponse(**a.to_dict()) for a in analyses],
-            total=len(analyses),
-            limit=limit,
-            offset=0,
-        )
-
-    except Exception as e:
-        logger.error(f"Failed to get recent analyses: {e}")
         raise HTTPException(status_code=500, detail=str(e))
