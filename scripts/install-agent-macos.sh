@@ -12,7 +12,7 @@ set -e
 # --- Default Configuration ---
 MANAGER_IP="192.168.1.68"
 AGENT_NAME="$(hostname -s)"
-WAZUH_VERSION="4.8.0"
+WAZUH_VERSION="4.14.3"
 OSSEC_DIR="/Library/Ossec"
 
 # --- Parse Arguments ---

@@ -1,6 +1,6 @@
 FROM docker.io/debian:bookworm-slim
 
-ARG WAZUH_VERSION=4.8.0
+ARG WAZUH_VERSION=4.14.3
 
 RUN apt-get update && apt-get install -y \
     curl \

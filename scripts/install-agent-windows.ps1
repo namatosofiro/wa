@@ -24,7 +24,7 @@
 param(
     [string]$ManagerIP = "192.168.1.68",
     [string]$AgentName = $env:COMPUTERNAME,
-    [string]$WazuhVersion = "4.8.0"
+    [string]$WazuhVersion = "4.14.3"
 )
 
 $ErrorActionPreference = "Stop"
